@@ -6,38 +6,48 @@ export async function createPacient(payload) {
   return data;
 }
 
-// Listar pacientes -> GET /paciente
-export async function showPacient() {
+// Listar todos pacientes -> GET /paciente
+export async function getAllPacients() {
   const { data } = await api.get("/paciente");
   return data;
 }
 
-// Alias para showPacient para compatibilidade
-export const getAllPacients = showPacient;
-
-// Obter pacientes aguardando triagem
+// Obter pacientes aguardando triagem -> GET /paciente/aguardando-triagem
 export async function obterPacientesAguardandoTriagem() {
-  const { data } = await api.get("/paciente", { params: { status: 'aguardando_triagem' } });
+  const { data } = await api.get("/paciente/aguardando-triagem");
   return data;
 }
 
 // Obter pacientes aguardando avaliação médica
 export async function obterPacientesAguardandoAvaliacaoMedica() {
-  const { data } = await api.get("/paciente", { params: { status: 'aguardando_avaliacao_medica' } });
+  const { data } = await api.get("/paciente", { params: { status: 'AGUARDANDO_MEDICO' } });
   return data;
 }
 
-// Atualizar status -> PATCH /paciente/:id/status
-export async function editPacient(id, payload) {
-  const { data } = await api.patch(`/paciente/${id}/status`, payload);
+// Atualizar status -> PATCH /paciente/:id
+export async function updatePacientStatus(id, payload) {
+  const { data } = await api.patch(`/paciente/${id}`, payload);
   return data;
 }
 
-// Alias para editPacient para compatibilidade
-export const updatePacientStatus = editPacient;
+// Salvar dados da triagem (status + prioridade)
+export async function saveTriageData(id, triagemData) {
+  const payload = {
+    status: "AGUARDANDO_MEDICO",
+    prioridade: triagemData.prioridade
+  };
+  const { data } = await api.patch(`/paciente/${id}`, payload);
+  return data;
+}
 
-// Salvar dados da triagem
-export async function saveTriageData(id, payload) {
-  const { data } = await api.patch(`/paciente/${id}/triagem`, payload);
+// Alternativa: salvar dados completos da triagem
+export async function saveTriageDataCompleta(id, triagemData) {
+  const { data: paciente } = await api.get(`/paciente/${id}`);
+  const pacienteAtualizado = {
+    ...paciente,
+    triagem: triagemData,
+    status: 'AGUARDANDO_MEDICO'
+  };
+  const { data } = await api.put(`/paciente/${id}`, pacienteAtualizado);
   return data;
 }

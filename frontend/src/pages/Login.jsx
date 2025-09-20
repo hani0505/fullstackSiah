@@ -8,60 +8,12 @@ import { Button } from 'primereact/button';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { FloatLabel } from 'primereact/floatlabel';
 import 'primeicons/primeicons.css';
+import { loginMedico } from '../services/medico';
 
 const Login = () => {
   const { login } = useSistemaAtendimento();
-  const [formData, setFormData] = useState({
-    usuario: '',
-    senha: '',
-    tipo: null
-  });
+  const [formData, setFormData] = useState({ usuario: '', senha: '', tipo: null });
   const [isLoading, setIsLoading] = useState(false);
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-  };
-  const handleTipoChange = (e) => {
-    setFormData(prev => ({ ...prev, tipo: e.value }));
-  };
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!formData.usuario || !formData.senha || !formData.tipo) {
-      alert('Por favor, preencha todos os campos');
-      return;
-    }
-    setIsLoading(true);
-    try {
-      const credenciaisValidas = {
-        'recepcionista': { usuario: 'recepcionista', senha: '123456' },
-        'enfermeiro': { usuario: 'enfermeiro', senha: '123456' },
-        'medico': { usuario: 'medico', senha: '123456' },
-        'admin': { usuario: 'admin', senha: '123456' }
-      };
-      // Corrigir para aceitar tanto objeto quanto string
-      const tipoValue = formData.tipo.value ? formData.tipo.value : formData.tipo;
-      const credencial = credenciaisValidas[tipoValue];
-      if (
-        credencial &&
-        credencial.usuario === formData.usuario &&
-        credencial.senha === formData.senha
-      ) {
-        login({
-          nome: formData.usuario,
-          tipo: tipoValue,
-          consultorio: tipoValue === 'medico' ? 'Consultório 1' : undefined,
-          timestamp: new Date().toISOString()
-        });
-      } else {
-        alert('Credenciais inválidas');
-      }
-    } catch (error) {
-      alert('Erro ao fazer login: ' + error.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const tiposUsuario = [
     { value: 'recepcionista', label: 'Recepcionista' },
@@ -69,29 +21,102 @@ const Login = () => {
     { value: 'medico', label: 'Médico' },
     { value: 'admin', label: 'Administrador' }
   ];
-  // Não usar mais itemTemplate nem selectedItemTemplate para o Dropdown
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleTipoChange = (e) => {
+    setFormData(prev => ({ ...prev, tipo: e.value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!formData.usuario || !formData.senha || !formData.tipo) {
+      alert('Por favor, preencha todos os campos');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const tipoValue = formData.tipo.value ? formData.tipo.value : formData.tipo;
+
+      if (tipoValue === 'medico') {
+        // Login médico via backend
+        const data = await loginMedico({
+          email: formData.usuario,
+          senha: formData.senha
+        });
+
+        console.log("Resposta do backend:", data);
+
+        // Ajuste aqui de acordo com o que o backend realmente retorna
+        const medico = data.medico; // tenta pegar doctor ou user
+        if (!medico) {
+          alert("Dados do médico não encontrados. Verifique login e backend.");
+          return;
+        }
+
+        login({
+          id: medico.id,
+          nome: medico.nome || medico.username || formData.usuario,
+          tipo: 'medico',
+          token: data.token || null
+        });
+
+      } else {
+        // Login local para outros tipos
+        const credenciaisValidas = {
+          recepcionista: { usuario: 'recepcionista', senha: '123456' },
+          enfermeiro: { usuario: 'enfermeiro', senha: '123456' },
+          admin: { usuario: 'admin', senha: '123456' }
+        };
+
+        const credencial = credenciaisValidas[tipoValue];
+        if (credencial && credencial.usuario === formData.usuario && credencial.senha === formData.senha) {
+          login({
+            id: Date.now().toString(),
+            nome: formData.usuario,
+            tipo: tipoValue,
+            consultorio: undefined,
+            token: null,
+            timestamp: new Date().toISOString()
+          });
+        } else {
+          alert('Credenciais inválidas');
+        }
+      }
+
+    } catch (err) {
+      console.error("Erro no login:", err);
+      alert('Erro ao fazer login: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <PrimeReactProvider>
       <div className="min-h-screen flex flex-col lg:flex-row">
-        {/* Lado esquerdo: logo SIAH com fundo azul suave */}
         <div className="hidden lg:flex w-full lg:w-1/2 bg-gradient-to-br from-blue-100 via-blue-200 to-blue-300 items-center justify-center">
           <img src="/logo-sia.png" alt="Logo SIAH" className="object-cover w-full h-full" />
         </div>
-        {/* Lado direito: formulário com fundo branco e sombra sutil */}
         <div className="flex w-full lg:w-1/2 min-h-screen items-center justify-center bg-white shadow-xl lg:border-l border-blue-200">
           <div className="w-full max-w-md p-4 sm:p-8">
-            {/* Logo mobile */}
             <div className="lg:hidden flex justify-center mb-6">
               <img src="/logo-sia.png" alt="Logo SIAH" className="h-16 w-auto" />
             </div>
-            
-            {/* Título */}
+
             <h1 className="text-xl sm:text-2xl font-bold text-center text-gray-800 mb-2">SIAH</h1>
-            <p className="text-center text-gray-500 mb-6 sm:mb-8 text-sm sm:text-base">Sistema Inteligente de Atendimento Hospitalar</p>
-            
-            {/* Formulário */}
+            <p className="text-center text-gray-500 mb-6 sm:mb-8 text-sm sm:text-base">
+              Sistema Inteligente de Atendimento Hospitalar
+            </p>
+
             <form onSubmit={handleSubmit} className="flex flex-col gap-4 sm:gap-6" autoComplete="off">
+
               {/* Tipo de usuário */}
               <div>
                 <FloatLabel>
@@ -103,11 +128,6 @@ const Login = () => {
                     optionLabel="label"
                     placeholder="Selecione o tipo de usuário"
                     className="w-full"
-                    pt={{
-                      root: { className: 'w-full' },
-                      input: { className: 'w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base' },
-                      trigger: { className: 'absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400' }
-                    }}
                     required
                   />
                   <label htmlFor="tipo" className="flex items-center text-sm sm:text-base">
@@ -116,7 +136,7 @@ const Login = () => {
                   </label>
                 </FloatLabel>
               </div>
-              
+
               {/* Usuário */}
               <div>
                 <FloatLabel>
@@ -128,9 +148,6 @@ const Login = () => {
                     className="w-full"
                     placeholder=" "
                     autoComplete="username"
-                    pt={{
-                      root: { className: 'w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base' }
-                    }}
                     required
                   />
                   <label htmlFor="usuario" className="flex items-center text-sm sm:text-base">
@@ -139,7 +156,7 @@ const Login = () => {
                   </label>
                 </FloatLabel>
               </div>
-              
+
               {/* Senha */}
               <div>
                 <FloatLabel>
@@ -151,13 +168,8 @@ const Login = () => {
                     toggleMask
                     feedback={false}
                     className="w-full"
-                    inputClassName="w-full px-3 sm:px-4 py-2 sm:py-3 pr-12 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                     placeholder=" "
                     autoComplete="new-password"
-                    pt={{
-                      root: { className: 'w-full' },
-                      toggleButton: { className: 'absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600' }
-                    }}
                     required
                   />
                   <label htmlFor="senha" className="flex items-center text-sm sm:text-base">
@@ -166,7 +178,7 @@ const Login = () => {
                   </label>
                 </FloatLabel>
               </div>
-              
+
               {/* Botão de Login */}
               <div className="mt-2 sm:mt-4">
                 <Button
@@ -187,16 +199,12 @@ const Login = () => {
                   )}
                 </Button>
               </div>
-              
-              {/* Esqueceu a senha */}
+
               <div className="text-right mt-2">
                 <a href="#" className="text-blue-600 hover:underline text-xs sm:text-sm">Esqueceu a senha?</a>
               </div>
             </form>
-            
 
-            
-            {/* Footer */}
             <div className="text-center mt-6 sm:mt-8 text-xs sm:text-sm text-gray-500">
               <i className="pi pi-heart mr-1 text-red-500"></i>
               SIAH - Sistema Inteligente de Atendimento Hospitalar v2.0

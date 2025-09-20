@@ -5,7 +5,7 @@ import Navigation from "./components/Navigation";
 import Login from "./pages/Login";
 import TelaCadastro from "./pages/TelaCadastro";
 import PainelMedico from "./pages/PainelMedico";
-import PainelPublico from "./pages/PainelPublico";
+
 import HistoricoMedico from "./pages/HistoricoMedico";
 import EmissaoFichas from "./components/EmissaoFichas";
 import TelaTriagem from "./pages/TelaTriagem";
@@ -20,10 +20,10 @@ const AppContent = () => {
     if (currentUser && !verificarAcesso(telaAtiva)) {
       // Definir telas permitidas por tipo de usuário
       const acessos = {
-        recepcionista: ["cadastro", "publico", "fichas", "senhas"],
-        enfermeiro: ["triagem", "publico", "fichas"],
-        medico: ["medico", "historico", "publico", "fichas"],
-        admin: ["cadastro", "triagem", "medico", "historico", "publico", "fichas", "senhas"],
+        recepcionista: ["cadastro",  "senhas"],
+        enfermeiro: ["triagem",  ],
+        medico: ["medico", "historico",  ],
+        admin: ["cadastro", "triagem", "medico", "historico",  "senhas"],
       };
       const permitidas = acessos[currentUser.tipo] || [];
       if (permitidas.length > 0) {
@@ -54,10 +54,9 @@ const AppContent = () => {
         return temAcesso ? <PainelMedico /> : <div>Acesso negado</div>;
       case "historico":
         return verificarAcesso("historico") ? <HistoricoMedico /> : <div>Acesso negado</div>;
-      case "publico":
-        return verificarAcesso("publico") ? <PainelPublico /> : <div>Acesso negado</div>;
-      case "fichas":
-        return verificarAcesso("fichas") ? <EmissaoFichas /> : <div>Acesso negado</div>;
+      // case "publico":
+      //   return verificarAcesso("publico") ? <PainelPublico /> : <div>Acesso negado</div>;
+     
       case "senhas":
         return verificarAcesso("senhas") ? <GeradorSenha /> : <div>Acesso negado</div>;
       default:

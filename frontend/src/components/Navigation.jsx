@@ -8,6 +8,8 @@ import { Menu } from "primereact/menu";
 import { Dialog } from "primereact/dialog";
 import { Sidebar } from "primereact/sidebar";
 
+import { cadastrarMedico } from "../services/medico";
+
 const Navigation = () => {
   const { currentUser, telaAtiva, trocarTela, logout, verificarAcesso } = useSistemaAtendimento();
   const menuUser = useRef(null);
@@ -255,18 +257,28 @@ const CadastroFuncionarioForm = ({ onClose, openSignal }) => {
   const [form, setForm] = useState({
     nome: '',
     email: '',
-    cpf: '',
-    telefone: '',
     cargo: '',
+    especialidade: '',
     senha: '',
     confirmacaoSenha: ''
   });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+
   const cargos = [
     { label: 'Administrador', value: 'admin' },
     { label: 'Médico', value: 'medico' },
     { label: 'Recepcionista', value: 'recepcionista' }
+  ];
+//  CARDIOLOGISTA
+//  PEDIATRIA
+//  ORTOPEDISTA
+  const especialidades = [
+    { label: 'Cardiologia', value: 'CARDIOLOGISTA' },
+    { label: 'pediatria', value: 'PEDIATRIA' },
+    
+    { label: 'orotpedista', value: 'ORTOPEDISTA' }
+    // pode expandir de acordo com seu enum no Prisma
   ];
 
   const validate = () => {
@@ -274,13 +286,20 @@ const CadastroFuncionarioForm = ({ onClose, openSignal }) => {
     if (!form.nome.trim()) newErrors.nome = 'Nome é obrigatório';
     if (!form.email.trim()) newErrors.email = 'E-mail é obrigatório';
     else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email)) newErrors.email = 'E-mail inválido';
-    if (!form.cpf.trim()) newErrors.cpf = 'CPF é obrigatório';
-    else if (!/^\d{11}$/.test(form.cpf.replace(/\D/g, ''))) newErrors.cpf = 'CPF deve ter 11 dígitos';
-    if (!form.telefone.trim()) newErrors.telefone = 'Telefone é obrigatório';
+
     if (!form.cargo) newErrors.cargo = 'Cargo é obrigatório';
+
+    if (form.cargo === 'medico' && !form.especialidade) {
+      newErrors.especialidade = 'Especialidade é obrigatória para médicos';
+    }
+
     if (!form.senha) newErrors.senha = 'Senha é obrigatória';
     else if (form.senha.length < 6) newErrors.senha = 'Senha deve ter pelo menos 6 caracteres';
-    if (form.senha !== form.confirmacaoSenha) newErrors.confirmacaoSenha = 'As senhas não coincidem';
+
+    if (form.senha !== form.confirmacaoSenha) {
+      newErrors.confirmacaoSenha = 'As senhas não coincidem';
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -291,156 +310,90 @@ const CadastroFuncionarioForm = ({ onClose, openSignal }) => {
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
-  const handleCargoChange = (e) => {
-    setForm((prev) => ({ ...prev, cargo: e.value }));
-    setErrors((prev) => ({ ...prev, cargo: undefined }));
-  };
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
     setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
-      setForm({
-        nome: '',
-        email: '',
-        cpf: '',
-        telefone: '',
-        cargo: '',
-        senha: '',
-        confirmacaoSenha: ''
+
+    try {
+      if (form.cargo === 'medico') {
+        // chamada para rota de cadastro de médico
+        await cadastrarMedico({
+            nome: form.nome,
+            email: form.email,
+            especialidade: form.especialidade,
+            senha: form.senha
       });
+      }
+      // se for outro cargo, você cria rotas separadas depois
+
       onClose();
-      // Aqui você pode integrar com backend ou contexto
-      // Exemplo: showToast('Funcionário cadastrado com sucesso!')
-    }, 1000);
+    } catch (err) {
+      console.error("Erro ao cadastrar:", err);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  // Limpar formulário e erros sempre que o modal abrir
-  useEffect(() => {
-    setForm({
-      nome: '',
-      email: '',
-      cpf: '',
-      telefone: '',
-      cargo: '',
-      senha: '',
-      confirmacaoSenha: ''
-    });
-    setErrors({});
-  }, [openSignal]);
-
   return (
-    <form className="space-y-4" onSubmit={handleSubmit} autoComplete="off">
+    <form className="space-y-4" onSubmit={handleSubmit}>
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Nome Completo *</label>
-        <input
-          type="text"
-          name="nome"
-          value={form.nome}
-          onChange={handleChange}
-          className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.nome ? 'border-red-400' : 'border-gray-300'}`}
-          placeholder="Digite o nome completo"
-        />
+        <label>Nome *</label>
+        <input type="text" name="nome" value={form.nome} onChange={handleChange} />
         {errors.nome && <small className="text-red-500">{errors.nome}</small>}
       </div>
+
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">E-mail *</label>
-        <input
-          type="email"
-          name="email"
-          value={form.email}
-          onChange={handleChange}
-          autoComplete="off"
-          className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.email ? 'border-red-400' : 'border-gray-300'}`}
-          placeholder="email@exemplo.com"
-        />
+        <label>Email *</label>
+        <input type="email" name="email" value={form.email} onChange={handleChange} />
         {errors.email && <small className="text-red-500">{errors.email}</small>}
       </div>
+
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">CPF *</label>
-        <input
-          type="text"
-          name="cpf"
-          value={form.cpf}
-          onChange={handleChange}
-          maxLength={14}
-          className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.cpf ? 'border-red-400' : 'border-gray-300'}`}
-          placeholder="Somente números"
-        />
-        {errors.cpf && <small className="text-red-500">{errors.cpf}</small>}
-      </div>
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Telefone *</label>
-        <input
-          type="text"
-          name="telefone"
-          value={form.telefone}
-          onChange={handleChange}
-          className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.telefone ? 'border-red-400' : 'border-gray-300'}`}
-          placeholder="(00) 00000-0000"
-        />
-        {errors.telefone && <small className="text-red-500">{errors.telefone}</small>}
-      </div>
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Cargo *</label>
-        <select
-          name="cargo"
-          value={form.cargo}
-          onChange={handleChange}
-          className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.cargo ? 'border-red-400' : 'border-gray-300'}`}
-        >
-          <option value="">Selecione o cargo</option>
-          {cargos.map((c) => (
+        <label>Cargo *</label>
+        <select name="cargo" value={form.cargo} onChange={handleChange}>
+          <option value="">Selecione</option>
+          {cargos.map(c => (
             <option key={c.value} value={c.value}>{c.label}</option>
           ))}
         </select>
         {errors.cargo && <small className="text-red-500">{errors.cargo}</small>}
       </div>
+
+      {form.cargo === 'medico' && (
+        <div>
+          <label>Especialidade *</label>
+          <select name="especialidade" value={form.especialidade} onChange={handleChange}>
+            <option value="">Selecione a especialidade</option>
+            {especialidades.map(e => (
+              <option key={e.value} value={e.value}>{e.label}</option>
+            ))}
+          </select>
+          {errors.especialidade && <small className="text-red-500">{errors.especialidade}</small>}
+        </div>
+      )}
+
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Senha *</label>
-        <input
-          type="password"
-          name="senha"
-          value={form.senha}
-          onChange={handleChange}
-          className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.senha ? 'border-red-400' : 'border-gray-300'}`}
-          placeholder="Digite a senha"
-        />
+        <label>Senha *</label>
+        <input type="password" name="senha" value={form.senha} onChange={handleChange} />
         {errors.senha && <small className="text-red-500">{errors.senha}</small>}
       </div>
+
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Confirmação de Senha *</label>
-        <input
-          type="password"
-          name="confirmacaoSenha"
-          value={form.confirmacaoSenha}
-          onChange={handleChange}
-          className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.confirmacaoSenha ? 'border-red-400' : 'border-gray-300'}`}
-          placeholder="Confirme a senha"
-        />
+        <label>Confirmar Senha *</label>
+        <input type="password" name="confirmacaoSenha" value={form.confirmacaoSenha} onChange={handleChange} />
         {errors.confirmacaoSenha && <small className="text-red-500">{errors.confirmacaoSenha}</small>}
       </div>
-      <div className="flex justify-end pt-2 gap-2">
-        <button
-          type="button"
-          className="px-4 py-2 rounded-lg border border-gray-300 bg-gray-100 text-gray-700 hover:bg-red-100 hover:text-red-600"
-          onClick={onClose}
-          disabled={submitting}
-        >
-          Cancelar
-        </button>
-        <button
-          type="submit"
-          className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 focus:ring-2 focus:ring-blue-400 disabled:bg-blue-300"
-          disabled={submitting}
-        >
-          {submitting ? 'Cadastrando...' : 'Cadastrar'}
+
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onClose}>Cancelar</button>
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Cadastrando..." : "Cadastrar"}
         </button>
       </div>
     </form>
   );
 };
+
 
 export default Navigation;
