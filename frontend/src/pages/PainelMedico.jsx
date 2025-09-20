@@ -126,7 +126,7 @@ const finalizarConsulta = async () => {
                   <div className="space-y-3">
                     <div>
                       <label className="block text-sm font-medium text-gray-500">Queixa Principal</label>
-                      <p className="font-semibold text-orange-600">{pacienteAtual.queixaPrincipal || pacienteAtual.motivoAtendimento || 'Não informado'}</p>
+                      <p className="font-semibold text-orange-600">{pacienteAtual.motivo || pacienteAtual.motivoAtendimento || 'Não informado'}</p>
                     </div>
                     {pacienteAtual.prioridade && (
                       <div>
@@ -228,7 +228,7 @@ const finalizarConsulta = async () => {
                       <div>
                         <h3 className="text-lg font-bold text-gray-800">{paciente.nome}</h3>
                         <p className="text-sm text-gray-500">{paciente.idade} anos, {paciente.sexo}</p>
-                        <p className="font-semibold text-orange-600">{paciente.queixaPrincipal || paciente.motivoAtendimento || 'Não informado'}</p>
+                        <p className="font-semibold text-orange-600">{paciente.motivo || paciente.motivoAtendimento || 'Não informado'}</p>
                       </div>
                       <Button
                         icon="pi pi-play"
@@ -262,7 +262,7 @@ const finalizarConsulta = async () => {
             <h2 className="text-xl font-bold">{pacienteAtual?.nome}</h2>
             <p className="text-sm text-gray-600">{pacienteAtual?.idade} anos, {pacienteAtual?.sexo}</p>
             <div>
-              <p><strong>Queixa Atual:</strong> {evolutionData.queixaAtual || 'Não informado'}</p>
+              <p><strong>Queixa Atual:</strong> {evolutionData.motivo || 'Não informado'}</p>
               <p><strong>Exame Físico:</strong> {evolutionData.exameFisico || 'Não informado'}</p>
               <p><strong>Hipótese Diagnóstica:</strong> {evolutionData.hipoteseDiagnostica || 'Não informado'}</p>
               <p><strong>Conduta:</strong> {evolutionData.conduta || 'Não informado'}</p>
